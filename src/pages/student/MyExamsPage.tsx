@@ -6,6 +6,7 @@ import DataTable, { type Column } from '@/components/DataTable'
 import type { ExamResult, ExamType } from '@/types'
 import { useMemo, useState } from 'react'
 import StatCard from '@/components/StatCard'
+import { isSubjectAllowedForYear } from '@/data/academic'
 
 type Tab = 'ia' | 'final'
 
@@ -23,9 +24,14 @@ const TABS: { id: Tab; label: string; sub: string; icon: typeof FileText }[] = [
 
 export default function MyExamsPage() {
   const { user } = useAuth()
-  const allResults = useData((d) =>
-    d.results.filter((r) => r.studentId === user?.linkedId)
-  )
+  const data = useData((d) => d)
+  const me = data.students.find((s) => s.id === user?.linkedId)
+  const allResults = useMemo(() => {
+    if (!me) return []
+    return data.results.filter(
+      (r) => r.studentId === me.id && isSubjectAllowedForYear(r.subject, me.year)
+    )
+  }, [data.results, me?.id, me?.year])
 
   const [tab, setTab] = useState<Tab>('ia')
 
@@ -63,15 +69,17 @@ export default function MyExamsPage() {
       header: 'Marks',
       render: (r) => (
         <div className="flex items-center gap-2">
-          <div className="w-20 h-1.5 bg-slate-200 rounded-full">
+          <div className="w-20 h-1.5 bg-slate-200 dark:bg-surface-700 rounded-full">
             <div
               className={`h-full rounded-full ${
-                r.marksObtained / r.maxMarks >= 0.5 ? 'bg-emerald-500' : 'bg-rose-500'
+                r.marksObtained / r.maxMarks >= 0.5
+                  ? 'bg-emerald-500 dark:bg-emerald-300'
+                  : 'bg-rose-500 dark:bg-rose-300'
               }`}
               style={{ width: `${(r.marksObtained / r.maxMarks) * 100}%` }}
             />
           </div>
-          <span className="font-medium">
+          <span className="font-medium dark:text-slate-200">
             {r.marksObtained}/{r.maxMarks}
           </span>
         </div>
@@ -102,19 +110,25 @@ export default function MyExamsPage() {
               key={t.id}
               onClick={() => setTab(t.id)}
               className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition ${
-                on ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-slate-100'
+                on
+                  ? 'bg-brand-700 text-white dark:bg-brand-300 dark:text-surface-950'
+                  : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-surface-800'
               }`}
             >
               <Icon className="w-4 h-4" />
               <span>
                 {t.label}
-                <span className="ml-1.5 inline-flex items-center justify-center text-[10px] px-1.5 py-0.5 rounded-full bg-white/20">
+                <span
+                  className={`ml-1.5 inline-flex items-center justify-center text-[10px] px-1.5 py-0.5 rounded-full ${
+                    on ? 'bg-white/20' : 'bg-slate-200 dark:bg-surface-700'
+                  }`}
+                >
                   {tabCounts[t.id]}
                 </span>
               </span>
               <span
                 className={`text-[10px] hidden sm:inline ${
-                  on ? 'text-white/80' : 'text-slate-400'
+                  on ? 'text-white/80' : 'text-slate-400 dark:text-slate-500'
                 }`}
               >
                 · {t.sub}

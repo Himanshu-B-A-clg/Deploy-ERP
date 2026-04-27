@@ -14,6 +14,7 @@ import {
   describePhase,
   getAllowedSubjectsForYear,
   getAllowedYearsForUser,
+  phaseLabelForYear,
 } from '@/data/academic'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
@@ -447,7 +448,7 @@ export default function TimetablePage() {
                 : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
             }`}
           >
-            {y}
+            {phaseLabelForYear(y)}
           </button>
         ))}
         {isYearLocked && (

@@ -82,12 +82,12 @@ export default function MyFeesPage() {
             </>
           }
         >
-          <div className="p-4 bg-brand-50 border border-brand-100 rounded-lg">
-            <div className="text-xs text-brand-700">{payOpen.category}</div>
-            <div className="text-3xl font-bold text-brand-800 mt-1">₹{payOpen.amount.toLocaleString('en-IN')}</div>
-            <div className="text-sm text-brand-700 mt-1">Due by {payOpen.dueDate}</div>
+          <div className="p-4 bg-brand-50 border border-brand-100 dark:bg-brand-300/10 dark:border-brand-300/25 rounded-lg">
+            <div className="text-xs text-brand-700 dark:text-brand-200">{payOpen.category}</div>
+            <div className="text-3xl font-bold text-brand-800 dark:text-brand-200 mt-1">₹{payOpen.amount.toLocaleString('en-IN')}</div>
+            <div className="text-sm text-brand-700 dark:text-brand-200 mt-1">Due by {payOpen.dueDate}</div>
           </div>
-          <div className="text-xs text-slate-500 mt-3">Demo mode — no actual payment is processed.</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-3">Demo mode — no actual payment is processed.</div>
         </Modal>
       )}
     </div>

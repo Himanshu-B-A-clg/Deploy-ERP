@@ -7,6 +7,7 @@ import {
   type SeedData,
 } from './seed'
 import type { User } from '@/types'
+import { repairStudentsPhaseDepartments } from './academic'
 import { isFirebaseConfigured } from '@/firebase/config'
 import {
   loadFromFirestore,
@@ -15,8 +16,12 @@ import {
   syncFirestoreCollections,
 } from '@/firebase/firestore'
 
-const STORAGE_KEY = 'jjmmc-erp-data-v5'
-const DIRTY_KEY = 'jjmmc-erp-data-v5-dirty'
+// v6 — MBBS curriculum alignment: 1st→Phase I, 2nd→Phase II, 3rd→Phase III
+// Part 1, 4th→Phase III Part 2 (clinical). Bumping the key forces the new
+// curriculum-aware seed to replace any cached pre-curriculum data on first
+// load, without requiring users to click "Reset demo data".
+const STORAGE_KEY = 'jjmmc-erp-data-v6'
+const DIRTY_KEY = 'jjmmc-erp-data-v6-dirty'
 
 function markDirty() {
   try {
@@ -85,6 +90,16 @@ export function getData(): SeedData {
       const freshById = new Map(fresh.map((u) => [u.id, u]))
       const others = cached.users.filter((u) => !freshById.has(u.id))
       cached.users = [...fresh, ...others]
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cached))
+      } catch {
+        // ignore
+      }
+      markDirty()
+    }
+    // Align student.department / subjectAlloted with MBBS phase subjects for
+    // each year (fixes legacy rows like 1st Year + Microbiology in local cache).
+    if (cached.students?.length && repairStudentsPhaseDepartments(cached.students)) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(cached))
       } catch {
@@ -215,6 +230,9 @@ async function doHydrate() {
     // Firestore has data. Merge it onto the local cache so static
     // constants (departments / years) aren't lost.
     const merged: SeedData = { ...local, ...remote } as SeedData
+    if (merged.students?.length) {
+      repairStudentsPhaseDepartments(merged.students)
+    }
     cached = merged
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(merged))

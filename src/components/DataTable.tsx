@@ -80,7 +80,7 @@ export default function DataTable<T extends { id: string }>({
               }}
             />
           </div>
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
             {sorted.length} record{sorted.length !== 1 ? 's' : ''}
           </div>
         </div>
@@ -136,7 +136,7 @@ export default function DataTable<T extends { id: string }>({
             ))}
             {current.length === 0 && (
               <tr>
-                <td colSpan={columns.length} className="text-center py-10 text-slate-400">
+                <td colSpan={columns.length} className="text-center py-10 text-slate-400 dark:text-slate-500">
                   {emptyState || 'No records found'}
                 </td>
               </tr>
@@ -145,8 +145,8 @@ export default function DataTable<T extends { id: string }>({
         </table>
       </div>
       {pages > 1 && (
-        <div className="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-sm">
-          <div className="text-slate-500">
+        <div className="px-4 py-3 border-t border-slate-100 dark:border-surface-800 flex items-center justify-between text-sm">
+          <div className="text-slate-500 dark:text-slate-400">
             Page {page + 1} of {pages}
           </div>
           <div className="flex gap-1">

@@ -21,6 +21,7 @@ import {
   getAllowedSubjectsForYear,
   getAllowedYearsForUser,
   isSubjectAllowedForYear,
+  phaseLabelForYear,
 } from '@/data/academic'
 
 const GRADE_COLORS: Record<string, string> = {
@@ -133,7 +134,12 @@ export default function ExaminationsPage() {
     { key: 'studentName', header: 'Student', sortable: true },
     { key: 'subject', header: 'Subject', sortable: true },
     { key: 'examType', header: 'Type', sortable: true },
-    { key: 'year', header: 'Year' },
+    {
+      key: 'year',
+      header: 'Phase',
+      accessor: (r) => r.year,
+      render: (r) => phaseLabelForYear(r.year),
+    },
     {
       key: 'marks',
       header: 'Marks',
@@ -157,9 +163,9 @@ export default function ExaminationsPage() {
         title="Examinations"
         subtitle={
           isFaculty
-            ? `Internal Assessment, Practical & Viva results for ${allowedYears.join(', ')}`
+            ? `Internal Assessment, Practical & Viva results for ${allowedYears.map((y) => phaseLabelForYear(y)).join(', ')}`
             : isYearLocked
-            ? `Results for ${allowedYears[0]} only — IA, Final, Practical & University`
+            ? `Results for ${phaseLabelForYear(allowedYears[0]!)} only — IA, Final, Practical & University`
             : 'IA + Final exams · RGUHS integration · Result analytics'
         }
         icon={FileText}
@@ -228,16 +234,16 @@ export default function ExaminationsPage() {
           }}
           disabled={isYearLocked}
         >
-          {!isYearLocked && <option value="All">All Years</option>}
+          {!isYearLocked && <option value="All">All phases</option>}
           {allowedYears.map((y) => (
             <option key={y} value={y}>
-              {y}
+              {phaseLabelForYear(y)}
             </option>
           ))}
         </select>
         {isYearLocked && (
           <span className="badge-slate text-[11px]">
-            <Lock className="w-3 h-3" /> Locked to {allowedYears[0]}
+            <Lock className="w-3 h-3" /> Locked to {phaseLabelForYear(allowedYears[0]!)}
           </span>
         )}
         <select className="input !w-auto" value={examType} onChange={(e) => setExamType(e.target.value as any)}>

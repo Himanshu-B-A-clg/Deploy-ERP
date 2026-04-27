@@ -27,6 +27,7 @@ import type {
   User,
   YearLevel,
 } from '@/types'
+import { getAllowedSubjectsForYear } from './academic'
 
 const DEPARTMENTS = [
   'Anatomy',
@@ -41,16 +42,19 @@ const DEPARTMENTS = [
   'Ophthalmology',
   'General Medicine',
   'General Surgery',
+  'OBG',
   'Obstetrics & Gynaecology',
   'Paediatrics',
 ]
 
+// MBBS structure: 1st → 4th year + 1 year of compulsory rotating internship.
+// `Final Year` is intentionally omitted — it is a legacy alias of `4th Year`
+// and is no longer generated. See `PHASE_BY_YEAR` in `academic.ts`.
 const YEAR_LEVELS: YearLevel[] = [
   '1st Year',
   '2nd Year',
   '3rd Year',
   '4th Year',
-  'Final Year',
   'Internship',
 ]
 
@@ -133,12 +137,35 @@ function buildName() {
   return `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`
 }
 
+// Departments to choose from when a student is on internship (CRMI rotates
+// through every clinical discipline).
+const INTERNSHIP_ROTATIONS = [
+  'General Medicine',
+  'General Surgery',
+  'OBG',
+  'Paediatrics',
+  'Community Medicine',
+  'ENT',
+  'Ophthalmology',
+]
+
 function buildStudents(count: number): Student[] {
   const students: Student[] = []
   for (let i = 0; i < count; i++) {
     const name = buildName()
     const year = pick(YEAR_LEVELS)
-    const department = pick(DEPARTMENTS)
+    // A student's department reflects the discipline they are currently
+    // posted under in their phase. This keeps the rest of the app coherent:
+    // year-filtered subject lists, department dashboards, mentor mappings
+    // all line up with the MBBS phase structure.
+    //   1st Year → Anatomy / Physiology / Biochemistry
+    //   2nd Year → Pathology / Microbiology / Pharmacology
+    //   3rd Year → Community Medicine / Forensic Medicine / ENT / Ophthalmology
+    //   4th Year → General Medicine / General Surgery / OBG / Paediatrics
+    //   Internship → any clinical rotation
+    const phaseSubjects = getAllowedSubjectsForYear(year)
+    const department =
+      year === 'Internship' ? pick(INTERNSHIP_ROTATIONS) : pick(phaseSubjects)
     const totalFees = between(150000, 450000)
     const paid = between(0, totalFees)
     students.push({
@@ -296,23 +323,11 @@ function buildTimetable(): TimetableSlot[] {
     ['14:00', '15:00'],
     ['15:00', '16:00'],
   ]
-  const subjects = [
-    'Anatomy',
-    'Physiology',
-    'Biochemistry',
-    'Pathology',
-    'Microbiology',
-    'Pharmacology',
-    'Community Medicine',
-    'ENT',
-    'Ophthalmology',
-    'Medicine',
-    'Surgery',
-    'OBG',
-    'Paediatrics',
-  ]
   let id = 1
   for (const year of YEAR_LEVELS) {
+    // Each year only gets its phase-correct subjects (see academic.ts).
+    const subjects = getAllowedSubjectsForYear(year)
+    if (subjects.length === 0) continue
     for (const day of days) {
       for (const slot of times) {
         if (rand() > 0.25) {
@@ -336,9 +351,11 @@ function buildTimetable(): TimetableSlot[] {
 
 function buildAttendance(students: Student[]): AttendanceRecord[] {
   const out: AttendanceRecord[] = []
-  const subjects = ['Anatomy', 'Physiology', 'Biochemistry', 'Pathology', 'Medicine', 'Surgery']
   let id = 1
   for (const s of students.slice(0, 80)) {
+    // Attendance is recorded only for the student's phase-correct subjects.
+    const subjects = getAllowedSubjectsForYear(s.year)
+    if (subjects.length === 0) continue
     for (let d = 0; d < 20; d++) {
       const r = rand()
       const status: AttendanceRecord['status'] =
@@ -360,10 +377,12 @@ function buildAttendance(students: Student[]): AttendanceRecord[] {
 
 function buildExamResults(students: Student[]): ExamResult[] {
   const out: ExamResult[] = []
-  const subjects = ['Anatomy', 'Physiology', 'Biochemistry', 'Pathology', 'Medicine', 'Surgery', 'OBG']
   const examTypes: ExamResult['examType'][] = ['Internal Assessment', 'Final', 'Practical', 'University']
   let id = 1
   for (const s of students.slice(0, 200)) {
+    // Each student is examined only on their phase's prescribed subjects.
+    const subjects = getAllowedSubjectsForYear(s.year)
+    if (subjects.length === 0) continue
     for (const sub of subjects) {
       for (const et of examTypes) {
         const max = et === 'Internal Assessment' ? 40 : 100
@@ -391,14 +410,21 @@ function buildExamResults(students: Student[]): ExamResult[] {
 
 function buildAssessments(count: number): Assessment[] {
   const out: Assessment[] = []
-  const subjects = ['Anatomy', 'Physiology', 'Biochemistry', 'Pathology', 'Medicine', 'Surgery', 'OBG']
   for (let i = 0; i < count; i++) {
+    // Assessments only target subjects valid for the assigned year.
+    const year = pick(YEAR_LEVELS)
+    const subjects = getAllowedSubjectsForYear(year)
+    if (subjects.length === 0) continue
+    const subject = pick(subjects)
     out.push({
       id: `ASN${String(i + 1).padStart(4, '0')}`,
-      title: pick(['Case Study', 'Lab Report', 'Clinical Discussion', 'Assignment', 'Presentation']) + ' - ' + pick(subjects),
-      subject: pick(subjects),
+      title:
+        pick(['Case Study', 'Lab Report', 'Clinical Discussion', 'Assignment', 'Presentation']) +
+        ' - ' +
+        subject,
+      subject,
       assignedBy: `Dr. ${buildName()}`,
-      year: pick(YEAR_LEVELS),
+      year,
       dueDate: dateAddDays(between(-10, 30)),
       totalMarks: pick([10, 20, 25, 50]),
       submissions: between(10, 90),
@@ -440,9 +466,10 @@ function buildCertificates(students: Student[]): Certificate[] {
 
 function buildInternships(students: Student[]): Internship[] {
   const out: Internship[] = []
-  const finalYears = students.filter((s) => s.year === 'Internship' || s.year === 'Final Year')
-  for (let i = 0; i < finalYears.length; i++) {
-    const s = finalYears[i]
+  // Internship rotations apply only to CRMI students (post-4th-year).
+  const interns = students.filter((s) => s.year === 'Internship')
+  for (let i = 0; i < interns.length; i++) {
+    const s = interns[i]
     out.push({
       id: `INT${String(i + 1).padStart(4, '0')}`,
       studentId: s.id,
@@ -462,6 +489,8 @@ function buildInternships(students: Student[]): Internship[] {
 
 function buildClinicalPostings(students: Student[]): ClinicalPosting[] {
   const out: ClinicalPosting[] = []
+  // Clinical postings happen during the upper years (3rd & 4th). `Final Year`
+  // is included for backward-compat with any legacy seed data.
   const upper = students.filter((s) => ['3rd Year', '4th Year', 'Final Year'].includes(s.year))
   for (let i = 0; i < upper.length; i++) {
     const s = upper[i]

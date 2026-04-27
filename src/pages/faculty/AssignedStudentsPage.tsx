@@ -6,7 +6,7 @@ import { Users } from 'lucide-react'
 import DataTable, { type Column } from '@/components/DataTable'
 import { StatusBadge } from '@/components/StatusBadge'
 import type { Student } from '@/types'
-import { getYearForDepartment } from '@/data/academic'
+import { getYearForDepartment, phaseLabelForYear } from '@/data/academic'
 
 export default function AssignedStudentsPage() {
   const { user } = useAuth()
@@ -43,7 +43,13 @@ export default function AssignedStudentsPage() {
         </div>
       ),
     },
-    { key: 'year', header: 'Year', sortable: true },
+    {
+      key: 'year',
+      header: 'Phase',
+      sortable: true,
+      accessor: (s) => s.year,
+      render: (s) => phaseLabelForYear(s.year),
+    },
     { key: 'department', header: 'Department', sortable: true },
     { key: 'cgpa', header: 'CGPA', sortable: true },
     {

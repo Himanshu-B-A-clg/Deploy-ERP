@@ -174,7 +174,18 @@ export function coerceGender(v: string): Student['gender'] {
 export function coerceYear(batch: string | undefined, courseType: string | undefined): YearLevel {
   const s = (batch || courseType || '').toLowerCase()
   if (s.includes('intern')) return 'Internship'
-  if (s.includes('final')) return 'Final Year'
+  // Phase wording (Arabic or Roman) — check before loose digit matching.
+  if (/phase\s*3\s*(?:\(|,|\s)*part\s*2|phase\s*iii\s*(?:\(|,|\s)*part\s*2|phase\s*iv\b|phase\s*4\b/.test(s)) {
+    return '4th Year'
+  }
+  if (/phase\s*3\s*(?:\(|,|\s)*part\s*1|phase\s*iii\s*(?:\(|,|\s)*part\s*1/.test(s)) {
+    return '3rd Year'
+  }
+  if (/\bphase\s*3\b/.test(s) && !/part\s*2/.test(s)) return '3rd Year'
+  if (/\bphase\s*2\b|phase\s*ii\b/.test(s)) return '2nd Year'
+  if (/\bphase\s*1\b|phase\s*i\b/.test(s)) return '1st Year'
+  // `Final Year` is an alias of `4th Year` (Phase 3 Part 2 — clinicals).
+  if (s.includes('final')) return '4th Year'
   if (s.includes('4')) return '4th Year'
   if (s.includes('3')) return '3rd Year'
   if (s.includes('2')) return '2nd Year'

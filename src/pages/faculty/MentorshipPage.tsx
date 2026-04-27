@@ -1,6 +1,7 @@
 import { useAuth } from '@/auth/AuthContext'
 import PageHeader from '@/components/PageHeader'
 import { useData } from '@/data/store'
+import { phaseLabelForYear } from '@/data/academic'
 import { UserCircle2, MessageCircle, Phone } from 'lucide-react'
 
 export default function MentorshipPage() {
@@ -26,7 +27,7 @@ export default function MentorshipPage() {
               </div>
               <div className="flex-1">
                 <div className="font-semibold">{s.name}</div>
-                <div className="text-xs text-slate-500">{s.rollNo} · {s.year}</div>
+                <div className="text-xs text-slate-500">{s.rollNo} · {phaseLabelForYear(s.year)}</div>
               </div>
             </div>
             <div className="grid grid-cols-3 gap-2 mt-4 text-center">

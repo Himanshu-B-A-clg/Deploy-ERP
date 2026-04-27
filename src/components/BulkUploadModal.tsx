@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react'
 import { coerceYear } from '@/data/studentImport'
+import { MBBS_PROGRESSION_YEARS, phaseLabelForYear } from '@/data/academic'
 
 type Step = 'upload' | 'map' | 'preview' | 'done'
 
@@ -439,10 +440,12 @@ function MapStep({
         </div>
         <div className="flex gap-2">
           <div>
-            <label className="label">Default Year (fallback)</label>
-            <select className="input !py-1.5 !w-40" value={defaultYear} onChange={(e) => setDefaultYear(e.target.value as YearLevel)}>
-              {['1st Year', '2nd Year', '3rd Year', '4th Year', 'Final Year', 'Internship'].map((y) => (
-                <option key={y}>{y}</option>
+            <label className="label">Default phase (fallback)</label>
+            <select className="input !py-1.5 !w-48" value={defaultYear} onChange={(e) => setDefaultYear(e.target.value as YearLevel)}>
+              {MBBS_PROGRESSION_YEARS.map((y) => (
+                <option key={y} value={y}>
+                  {phaseLabelForYear(y)}
+                </option>
               ))}
             </select>
           </div>
@@ -541,7 +544,7 @@ function PreviewStep({
       </div>
 
       <div className="text-xs text-slate-500 mb-2">
-        Fallbacks: Year = <b>{defaultYear}</b>, Department = <b>{defaultDept}</b> (used when row doesn't specify)
+        Fallbacks: phase = <b>{phaseLabelForYear(defaultYear)}</b>, Department = <b>{defaultDept}</b> (used when row doesn't specify)
       </div>
 
       <div className="card overflow-hidden">

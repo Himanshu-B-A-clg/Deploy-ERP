@@ -13,6 +13,7 @@ import {
 } from '@/data/studentImport'
 import type { Admission, Student, User, YearLevel } from '@/types'
 import { setData } from '@/data/store'
+import { MBBS_PROGRESSION_YEARS, phaseLabelForYear } from '@/data/academic'
 import { generatePassword } from '@/data/password'
 import {
   AlertCircle,
@@ -543,14 +544,16 @@ function MapStep({
           </div>
         </div>
         <div>
-          <label className="label">Default Year</label>
+          <label className="label">Default phase</label>
           <select
-            className="input !py-1.5 !w-40"
+            className="input !py-1.5 !w-48"
             value={defaultYear}
             onChange={(e) => setDefaultYear(e.target.value as YearLevel)}
           >
-            {['1st Year', '2nd Year', '3rd Year', '4th Year', 'Final Year', 'Internship'].map((y) => (
-              <option key={y}>{y}</option>
+            {MBBS_PROGRESSION_YEARS.map((y) => (
+              <option key={y} value={y}>
+                {phaseLabelForYear(y)}
+              </option>
             ))}
           </select>
         </div>

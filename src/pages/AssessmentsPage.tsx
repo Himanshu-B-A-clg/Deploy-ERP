@@ -7,7 +7,7 @@ import DataTable, { type Column } from '@/components/DataTable'
 import { StatusBadge } from '@/components/StatusBadge'
 import type { Assessment, YearLevel } from '@/types'
 import Modal from '@/components/Modal'
-import { getAllowedSubjectsForYear, getAllowedYearsForUser } from '@/data/academic'
+import { getAllowedSubjectsForYear, getAllowedYearsForUser, phaseLabelForYear } from '@/data/academic'
 
 export default function AssessmentsPage() {
   const { user } = useAuth()
@@ -46,7 +46,13 @@ export default function AssessmentsPage() {
   const columns: Column<Assessment>[] = [
     { key: 'title', header: 'Title', sortable: true },
     { key: 'subject', header: 'Subject', sortable: true },
-    { key: 'year', header: 'Year', sortable: true },
+    {
+      key: 'year',
+      header: 'Phase',
+      sortable: true,
+      accessor: (a) => a.year,
+      render: (a) => phaseLabelForYear(a.year),
+    },
     { key: 'assignedBy', header: 'Faculty' },
     { key: 'dueDate', header: 'Due', sortable: true },
     { key: 'totalMarks', header: 'Marks', sortable: true },
@@ -71,8 +77,8 @@ export default function AssessmentsPage() {
         title="Assessments"
         subtitle={
           isYearLocked
-            ? `Assignments, case studies & lab reports for ${allowedYears[0]}`
-            : 'Assignments, case studies, lab reports & tests across all years'
+            ? `Assignments, case studies & lab reports for ${phaseLabelForYear(allowedYears[0]!)}`
+            : 'Assignments, case studies, lab reports & tests across all phases'
         }
         icon={BookOpenCheck}
         actions={
@@ -94,16 +100,16 @@ export default function AssessmentsPage() {
           onChange={(e) => setYearFilter(e.target.value as YearLevel | 'All')}
           disabled={isYearLocked}
         >
-          {!isYearLocked && <option value="All">All Years</option>}
+          {!isYearLocked && <option value="All">All phases</option>}
           {allowedYears.map((y) => (
             <option key={y} value={y}>
-              {y}
+              {phaseLabelForYear(y)}
             </option>
           ))}
         </select>
         {isYearLocked && (
           <span className="badge-slate text-[11px]">
-            <Lock className="w-3 h-3" /> Locked to {allowedYears[0]}
+            <Lock className="w-3 h-3" /> Locked to {phaseLabelForYear(allowedYears[0]!)}
           </span>
         )}
         <div className="ml-auto text-sm text-slate-500">
@@ -196,7 +202,7 @@ function CreateAssessmentModal({
           <input className="input" placeholder="e.g., Case Study - Cardiovascular System" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
         </div>
         <div>
-          <label className="label">Year</label>
+          <label className="label">Phase</label>
           <select
             className="input"
             value={form.year}
@@ -204,7 +210,9 @@ function CreateAssessmentModal({
             disabled={years.length === 1}
           >
             {years.map((y) => (
-              <option key={y}>{y}</option>
+              <option key={y} value={y}>
+                {phaseLabelForYear(y)}
+              </option>
             ))}
           </select>
         </div>

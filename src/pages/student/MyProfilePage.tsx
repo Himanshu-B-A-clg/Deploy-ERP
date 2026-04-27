@@ -23,6 +23,7 @@ import {
 import { FieldGrid, InfoCard, ProfileHero, TabBar } from '@/components/ProfileShell'
 import { StatusBadge } from '@/components/StatusBadge'
 import type { Student } from '@/types'
+import { isSubjectAllowedForYear, phaseLabelForYear } from '@/data/academic'
 
 const TABS = ['All Details', 'Overview', 'Academic', 'Family', 'Address', 'Identification', 'Documents'] as const
 type Tab = (typeof TABS)[number]
@@ -34,13 +35,23 @@ export default function MyProfilePage() {
   const [tab, setTab] = useState<Tab>('All Details')
 
   const fees = useMemo(() => data.fees.filter((f) => f.studentId === me?.id), [data.fees, me?.id])
-  const attendance = useMemo(() => data.attendance.filter((a) => a.studentId === me?.id), [data.attendance, me?.id])
-  const exams = useMemo(() => data.results.filter((e) => e.studentId === me?.id), [data.results, me?.id])
+  const attendance = useMemo(() => {
+    if (!me?.id) return []
+    return data.attendance.filter(
+      (a) => a.studentId === me.id && isSubjectAllowedForYear(a.subject, me.year)
+    )
+  }, [data.attendance, me?.id, me?.year])
+  const exams = useMemo(() => {
+    if (!me?.id) return []
+    return data.results.filter(
+      (e) => e.studentId === me.id && isSubjectAllowedForYear(e.subject, me.year)
+    )
+  }, [data.results, me?.id, me?.year])
   const certs = useMemo(() => data.certificates.filter((c) => c.studentId === me?.id), [data.certificates, me?.id])
 
   if (!me) {
     return (
-      <div className="card p-6 text-center text-slate-500">
+      <div className="card p-6 text-center text-slate-500 dark:text-slate-400">
         Student profile not found. Please log in as a student.
       </div>
     )
@@ -55,13 +66,13 @@ export default function MyProfilePage() {
     <div>
       <ProfileHero
         name={me.name}
-        subtitle={`${me.rollNo} · ${me.year} · ${me.subjectAlloted || me.department}`}
+        subtitle={`${me.rollNo} · ${phaseLabelForYear(me.year)} · ${me.subjectAlloted || me.department}`}
         gradient="from-brand-600 to-indigo-700"
         badges={
           <>
             <StatusBadge status={me.status} />
             {me.documentsVerified && (
-              <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+              <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-300/10 dark:text-emerald-200">
                 <CheckCircle2 className="w-3 h-3" /> Verified
               </span>
             )}
@@ -128,7 +139,7 @@ export default function MyProfilePage() {
               items={[
                 { label: 'Course Type', value: me.courseType },
                 { label: 'Batch', value: me.batch },
-                { label: 'Year', value: me.year },
+                { label: 'Phase', value: phaseLabelForYear(me.year) },
                 { label: 'Department', value: me.department },
                 { label: 'Subject Alloted', value: me.subjectAlloted },
                 { label: 'Seat Alloted', value: me.seatAlloted },
@@ -144,7 +155,7 @@ export default function MyProfilePage() {
               <Pill tone="indigo" label="Mentor" value={me.mentor || '—'} />
               <Pill tone="slate" label="Status" value={me.status} />
             </div>
-            <div className="text-xs text-slate-500">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               Detailed exam results, attendance and assessments are available in their respective sections from the sidebar.
             </div>
           </InfoCard>
@@ -181,16 +192,16 @@ export default function MyProfilePage() {
       {tab === 'Address' && (
         <div className="grid lg:grid-cols-2 gap-4">
           <InfoCard title="Present Address" icon={MapPin}>
-            <div className="text-sm text-slate-700 leading-relaxed">{me.address || '—'}</div>
-            <div className="mt-3 text-xs text-slate-500 grid grid-cols-3 gap-2">
+            <div className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">{me.address || '—'}</div>
+            <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 grid grid-cols-3 gap-2">
               <Pill label="City" value={me.city} />
               <Pill label="Pin Code" value={me.pinCode} />
               <Pill label="State" value={me.state} />
             </div>
           </InfoCard>
           <InfoCard title="Permanent Address" icon={Building2}>
-            <div className="text-sm text-slate-700 leading-relaxed">{me.permanentAddress || me.address || '—'}</div>
-            <div className="mt-3 text-xs text-slate-500 grid grid-cols-3 gap-2">
+            <div className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">{me.permanentAddress || me.address || '—'}</div>
+            <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 grid grid-cols-3 gap-2">
               <Pill label="City" value={me.permanentCity} />
               <Pill label="Pin Code" value={me.permanentPincode} />
               <Pill label="State" value={me.permanentState || me.state} />
@@ -239,13 +250,15 @@ export default function MyProfilePage() {
               <div
                 key={label as string}
                 className={`flex items-center justify-between p-3 rounded-lg border ${
-                  ok ? 'border-emerald-100 bg-emerald-50' : 'border-amber-100 bg-amber-50'
+                  ok
+                    ? 'border-emerald-100 bg-emerald-50 dark:border-emerald-300/25 dark:bg-emerald-300/10'
+                    : 'border-amber-100 bg-amber-50 dark:border-amber-300/25 dark:bg-amber-300/10'
                 }`}
               >
-                <span className="text-sm font-medium text-slate-800">{label}</span>
+                <span className="text-sm font-medium text-slate-800 dark:text-slate-100">{label}</span>
                 <span
                   className={`text-xs font-semibold ${
-                    ok ? 'text-emerald-700' : 'text-amber-700'
+                    ok ? 'text-emerald-700 dark:text-emerald-200' : 'text-amber-700 dark:text-amber-200'
                   }`}
                 >
                   {ok ? 'Verified' : 'Pending'}
@@ -255,13 +268,13 @@ export default function MyProfilePage() {
           </div>
           {certs.length > 0 && (
             <div className="mt-5">
-              <div className="text-xs font-semibold uppercase text-slate-500 mb-2">My Certificates</div>
-              <ul className="divide-y divide-slate-100 border border-slate-100 rounded-lg">
+              <div className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 mb-2">My Certificates</div>
+              <ul className="divide-y divide-slate-100 dark:divide-surface-800 border border-slate-100 dark:border-surface-800 rounded-lg">
                 {certs.map((c) => (
                   <li key={c.id} className="flex items-center justify-between px-3 py-2 text-sm">
                     <div>
-                      <div className="font-medium">{c.type}</div>
-                      <div className="text-xs text-slate-500">
+                      <div className="font-medium dark:text-slate-100">{c.type}</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
                         {c.certificateNo} · {c.issuedDate}
                       </div>
                     </div>
@@ -287,12 +300,12 @@ function Pill({
   tone?: 'slate' | 'brand' | 'emerald' | 'rose' | 'amber' | 'indigo'
 }) {
   const cls = {
-    slate: 'bg-slate-50 text-slate-700',
-    brand: 'bg-brand-50 text-brand-700',
-    emerald: 'bg-emerald-50 text-emerald-700',
-    rose: 'bg-rose-50 text-rose-700',
-    amber: 'bg-amber-50 text-amber-700',
-    indigo: 'bg-indigo-50 text-indigo-700',
+    slate: 'bg-slate-50 text-slate-700 dark:bg-surface-800 dark:text-slate-200',
+    brand: 'bg-brand-50 text-brand-700 dark:bg-brand-300/10 dark:text-brand-200',
+    emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-300/10 dark:text-emerald-200',
+    rose: 'bg-rose-50 text-rose-700 dark:bg-rose-300/10 dark:text-rose-200',
+    amber: 'bg-amber-50 text-amber-700 dark:bg-amber-300/10 dark:text-amber-200',
+    indigo: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-300/10 dark:text-indigo-200',
   }[tone]
   return (
     <div className={`p-2.5 rounded-lg ${cls}`}>
@@ -398,32 +411,32 @@ function AllDetailsView({ me }: { me: Student }) {
 
   return (
     <div className="space-y-4">
-      <div className="bg-brand-50 border border-brand-100 rounded-xl px-4 py-3 text-xs text-brand-800 flex items-center justify-between">
+      <div className="bg-brand-50 border border-brand-100 dark:bg-brand-300/10 dark:border-brand-300/25 rounded-xl px-4 py-3 text-xs text-brand-800 dark:text-brand-200 flex items-center justify-between">
         <span>
           Showing all <b>{sections.reduce((n, s) => n + s.fields.length, 0)}</b> fields captured for this student.
         </span>
-        <span className="text-brand-700/70 hidden sm:inline">Empty values display as —</span>
+        <span className="text-brand-700/70 dark:text-brand-200/80 hidden sm:inline">Empty values display as —</span>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-4">
         {sections.map((sec) => (
           <div key={sec.title} className="card p-5">
-            <h3 className="font-semibold mb-3 flex items-center gap-2 text-slate-800">
-              <sec.icon className="w-4 h-4 text-brand-700" /> {sec.title}
-              <span className="ml-auto text-[10px] uppercase tracking-wide text-slate-400 font-medium">
+            <h3 className="font-semibold mb-3 flex items-center gap-2 text-slate-800 dark:text-slate-100">
+              <sec.icon className="w-4 h-4 text-brand-700 dark:text-brand-200" /> {sec.title}
+              <span className="ml-auto text-[10px] uppercase tracking-wide text-slate-400 dark:text-slate-500 font-medium">
                 {sec.fields.length} fields
               </span>
             </h3>
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 text-sm">
               {sec.fields.map((f, i) => (
                 <div key={i} className="flex flex-col">
-                  <dt className="text-[11px] uppercase tracking-wide text-slate-500 font-medium">
+                  <dt className="text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400 font-medium">
                     {f.label}
                   </dt>
                   <dd
                     className={`mt-0.5 ${
                       f.mono ? 'font-mono text-xs break-all' : 'break-words'
-                    } ${!f.value ? 'text-slate-300' : 'text-slate-800'}`}
+                    } ${!f.value ? 'text-slate-300 dark:text-slate-600' : 'text-slate-800 dark:text-slate-100'}`}
                   >
                     {f.value || '—'}
                   </dd>

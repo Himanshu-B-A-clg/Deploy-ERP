@@ -14,6 +14,8 @@ import {
 import StatCard from '@/components/StatCard'
 import { useData } from '@/data/store'
 import { useAuth } from '@/auth/AuthContext'
+import { phaseLabelForYear } from '@/data/academic'
+import type { YearLevel } from '@/types'
 
 export default function HODDashboard() {
   const { user } = useAuth()
@@ -46,7 +48,7 @@ export default function HODDashboard() {
       byYear[s.year].count += 1
     }
     return Object.entries(byYear).map(([name, v]) => ({
-      name,
+      name: phaseLabelForYear(name as YearLevel),
       avg: v.count ? Math.round(v.total / v.count) : 0,
     }))
   }, [scoped])
@@ -67,7 +69,7 @@ export default function HODDashboard() {
 
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="card p-5">
-          <h3 className="font-semibold text-slate-800 mb-3">Year-wise Performance</h3>
+          <h3 className="font-semibold text-slate-800 mb-3">Phase-wise performance</h3>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={yearPerf}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />

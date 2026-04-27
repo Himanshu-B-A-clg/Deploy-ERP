@@ -20,6 +20,8 @@ import {
 } from 'lucide-react'
 import { FieldGrid, InfoCard, ProfileHero, TabBar } from '@/components/ProfileShell'
 import { StatusBadge } from '@/components/StatusBadge'
+import { phaseLabelForYear } from '@/data/academic'
+import type { YearLevel } from '@/types'
 
 const TABS = ['Overview', 'Career', 'Teaching', 'Mentees', 'Leaves', 'Payroll'] as const
 type Tab = (typeof TABS)[number]
@@ -133,7 +135,7 @@ export default function FacultyMyProfilePage() {
               <Pill tone="brand" label="Publications" value={me.publications} />
               <Pill tone="amber" label="Leaves" value={totalLeavesTaken} />
               <Pill tone="emerald" label="Classes/wk" value={mySlots.length} />
-              <Pill tone="slate" label="Years" value={me.assignedYears.length} />
+              <Pill tone="slate" label="Phases" value={me.assignedYears.length} />
               <Pill tone="rose" label="Mentor for" value={me.mentorFor.length} />
             </div>
           </InfoCard>
@@ -149,7 +151,10 @@ export default function FacultyMyProfilePage() {
                 { label: 'Joining Date', value: me.joinDate },
                 { label: 'Total Experience', value: `${me.experience} years` },
                 { label: 'Designation', value: me.designation },
-                { label: 'Assigned Years', value: me.assignedYears.join(', ') },
+                {
+                  label: 'Assigned phases',
+                  value: me.assignedYears.map((y) => phaseLabelForYear(y as YearLevel)).join(', '),
+                },
                 { label: 'Subjects/Mentor for', value: me.mentorFor.join(', ') || '—' },
               ]}
             />
@@ -197,7 +202,7 @@ export default function FacultyMyProfilePage() {
           <div className="grid sm:grid-cols-3 gap-3">
             <Pill tone="brand" label="Weekly Classes" value={mySlots.length || 24} />
             <Pill tone="indigo" label="Subjects" value={new Set(mySlots.map((s) => s.subject)).size || 6} />
-            <Pill tone="emerald" label="Years Handled" value={me.assignedYears.length} />
+            <Pill tone="emerald" label="Phases handled" value={me.assignedYears.length} />
           </div>
           <InfoCard title="Weekly Schedule" icon={ClipboardList}>
             {mySlots.length === 0 ? (
@@ -212,7 +217,7 @@ export default function FacultyMyProfilePage() {
                       <th>Day</th>
                       <th>Time</th>
                       <th>Subject</th>
-                      <th>Year</th>
+                      <th>Phase</th>
                       <th>Type</th>
                       <th>Room</th>
                     </tr>
@@ -223,7 +228,7 @@ export default function FacultyMyProfilePage() {
                         <td className="font-medium">{s.day}</td>
                         <td>{s.startTime} – {s.endTime}</td>
                         <td>{s.subject}</td>
-                        <td>{s.year}</td>
+                        <td>{phaseLabelForYear(s.year as YearLevel)}</td>
                         <td><span className="badge-slate">{s.type}</span></td>
                         <td>{s.room}</td>
                       </tr>
@@ -247,7 +252,7 @@ export default function FacultyMyProfilePage() {
                   <tr>
                     <th>Roll No</th>
                     <th>Name</th>
-                    <th>Year</th>
+                    <th>Phase</th>
                     <th>Department</th>
                     <th>CGPA</th>
                     <th>Status</th>
@@ -258,7 +263,7 @@ export default function FacultyMyProfilePage() {
                     <tr key={m.id}>
                       <td className="font-mono text-xs">{m.rollNo}</td>
                       <td className="font-medium">{m.name}</td>
-                      <td>{m.year}</td>
+                      <td>{phaseLabelForYear(m.year)}</td>
                       <td>{m.department}</td>
                       <td>{m.cgpa.toFixed(2)}</td>
                       <td><StatusBadge status={m.status} /></td>

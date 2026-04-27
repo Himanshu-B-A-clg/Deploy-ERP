@@ -18,7 +18,7 @@ export default function MyInternshipPage() {
           <EmptyState
             icon={Briefcase}
             title="Internship not yet scheduled"
-            description="Internship rotations are assigned to Final Year students. Contact your academic coordinator if you believe this is an error."
+            description="Internship rotations are assigned after Phase 3 Part 2 is complete. Contact your academic coordinator if you believe this is an error."
           />
         </div>
       ) : (
@@ -27,16 +27,24 @@ export default function MyInternshipPage() {
             <div key={i.id} className="card p-5">
               <div className="flex items-center justify-between mb-3">
                 <div>
-                  <h3 className="font-semibold">{i.department}</h3>
-                  <div className="text-xs text-slate-500">{i.hospital} · Batch {i.batch}</div>
+                  <h3 className="font-semibold dark:text-slate-100">{i.department}</h3>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">{i.hospital} · Batch {i.batch}</div>
                 </div>
                 <StatusBadge status={i.status} />
               </div>
               <dl className="grid grid-cols-2 gap-y-2 text-sm">
-                <dt className="text-slate-500">Start</dt><dd>{i.startDate}</dd>
-                <dt className="text-slate-500">End</dt><dd>{i.endDate}</dd>
-                <dt className="text-slate-500">Mentor</dt><dd>{i.mentor}</dd>
-                {i.rating && (<><dt className="text-slate-500">Rating</dt><dd>{i.rating} / 5</dd></>)}
+                <dt className="text-slate-500 dark:text-slate-400">Start</dt>
+                <dd className="dark:text-slate-200">{i.startDate}</dd>
+                <dt className="text-slate-500 dark:text-slate-400">End</dt>
+                <dd className="dark:text-slate-200">{i.endDate}</dd>
+                <dt className="text-slate-500 dark:text-slate-400">Mentor</dt>
+                <dd className="dark:text-slate-200">{i.mentor}</dd>
+                {i.rating && (
+                  <>
+                    <dt className="text-slate-500 dark:text-slate-400">Rating</dt>
+                    <dd className="dark:text-slate-200">{i.rating} / 5</dd>
+                  </>
+                )}
               </dl>
             </div>
           ))}

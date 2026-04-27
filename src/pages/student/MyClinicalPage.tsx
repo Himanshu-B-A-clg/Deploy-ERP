@@ -17,7 +17,7 @@ export default function MyClinicalPage() {
           <EmptyState
             icon={Stethoscope}
             title="No clinical postings yet"
-            description="Clinical postings start from Phase II onwards. Check with your HOD for schedule."
+            description="Clinical postings start from Phase 2 onwards. Check with your HOD for schedule."
           />
         </div>
       ) : (
@@ -28,21 +28,21 @@ export default function MyClinicalPage() {
               <div key={p.id} className="card p-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="font-semibold">{p.department}</h3>
-                    <div className="text-xs text-slate-500">{p.unit} · {p.batch}</div>
+                    <h3 className="font-semibold dark:text-slate-100">{p.department}</h3>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">{p.unit} · {p.batch}</div>
                   </div>
                   <span className="badge-blue">{pct}%</span>
                 </div>
                 <div className="mt-3">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                     <span>{p.hoursCompleted} / {p.totalHours} hrs</span>
                     <span>Mentor: {p.staff}</span>
                   </div>
-                  <div className="mt-2 h-2 bg-slate-200 rounded-full overflow-hidden">
-                    <div className="h-full bg-gradient-to-r from-brand-500 to-emerald-500" style={{ width: `${pct}%` }} />
+                  <div className="mt-2 h-2 bg-slate-200 dark:bg-surface-700 rounded-full overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-brand-500 to-emerald-500 dark:from-brand-200 dark:to-emerald-200" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
-                <div className="mt-3 text-xs text-slate-500">
+                <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                   {p.startDate} → {p.endDate}
                 </div>
               </div>

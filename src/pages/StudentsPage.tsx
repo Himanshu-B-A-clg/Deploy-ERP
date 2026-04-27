@@ -11,7 +11,12 @@ import type { Student, YearLevel } from '@/types'
 import { setData } from '@/data/store'
 import Modal from '@/components/Modal'
 import BulkUploadModal from '@/components/BulkUploadModal'
-import { getAllowedYearsForUser, DEPARTMENT_TO_YEAR } from '@/data/academic'
+import {
+  getAllowedYearsForUser,
+  DEPARTMENT_TO_YEAR,
+  getAllowedSubjectsForYear,
+  phaseLabelForYear,
+} from '@/data/academic'
 
 export default function StudentsPage() {
   const { user } = useAuth()
@@ -84,7 +89,7 @@ export default function StudentsPage() {
       'Name': s.name,
       'Email': s.email,
       'Phone': s.phone,
-      'Year': s.year,
+      'Phase': phaseLabelForYear(s.year),
       'Department': s.department,
       'Status': s.status,
       'Admission Date': s.admissionDate,
@@ -162,8 +167,16 @@ export default function StudentsPage() {
         </div>
       ),
     },
-    { key: 'year', header: 'Year', sortable: true },
-    { key: 'department', header: 'Department', sortable: true },
+    {
+      key: 'year',
+      header: 'Phase',
+      sortable: true,
+      accessor: (s) => s.year,
+      render: (s) => (
+        <div className="font-medium text-slate-800 dark:text-slate-100">{phaseLabelForYear(s.year)}</div>
+      ),
+    },
+    { key: 'department', header: 'Subject / Department', sortable: true },
     { key: 'email', header: 'Email' },
     { key: 'phone', header: 'Phone' },
     {
@@ -278,14 +291,16 @@ export default function StudentsPage() {
           onChange={(e) => setYear(e.target.value)}
           disabled={isYearLocked && years.length === 1}
         >
-          {!(isYearLocked && years.length === 1) && <option value="All">All Years</option>}
+          {!(isYearLocked && years.length === 1) && <option value="All">All phases</option>}
           {years.map((y) => (
-            <option key={y} value={y}>{y}</option>
+            <option key={y} value={y}>
+              {phaseLabelForYear(y)}
+            </option>
           ))}
         </select>
         {isYearLocked && (
           <span className="text-[11px] inline-flex items-center gap-1 text-slate-500 bg-slate-50 border border-slate-200 px-2 py-1 rounded">
-            <Lock className="w-3 h-3" /> Locked to {allowedYears.join(', ')}
+            <Lock className="w-3 h-3" /> Locked to {allowedYears.map((y) => phaseLabelForYear(y)).join(', ')}
           </span>
         )}
         <select
@@ -294,7 +309,9 @@ export default function StudentsPage() {
           onChange={(e) => setDept(e.target.value)}
         >
           <option value="All">
-            {year === 'All' ? 'All Departments' : `All ${year} Departments`}
+            {year === 'All'
+              ? 'All Departments'
+              : `All ${phaseLabelForYear(year as YearLevel)} departments`}
           </option>
           {deptOptions.map((d) => (
             <option key={d} value={d}>{d}</option>
@@ -376,6 +393,13 @@ function AddStudentModal({ open, onClose }: { open: boolean; onClose: () => void
       setSection('basic')
       return
     }
+    const phaseSubjects = getAllowedSubjectsForYear(form.year)
+    const effectiveDept = (form.subjectAlloted || form.department).trim()
+    if (!effectiveDept || !phaseSubjects.includes(effectiveDept)) {
+      alert(`For ${form.year}, pick a department from this phase: ${phaseSubjects.join(', ')}.`)
+      setSection('basic')
+      return
+    }
     setData((d) => {
       const id = `STU${String(d.students.length + 1).padStart(4, '0')}`
       d.students.unshift({
@@ -385,7 +409,7 @@ function AddStudentModal({ open, onClose }: { open: boolean; onClose: () => void
         email: form.email,
         phone: form.phone,
         year: form.year,
-        department: form.subjectAlloted || form.department,
+        department: effectiveDept,
         admissionDate: new Date().toISOString().slice(0, 10),
         dob: form.dob || '2005-01-01',
         gender: form.gender,
@@ -401,7 +425,7 @@ function AddStudentModal({ open, onClose }: { open: boolean; onClose: () => void
         courseType: form.courseType,
         batch: form.batch,
         seatAlloted: form.seatAlloted,
-        subjectAlloted: form.subjectAlloted,
+        subjectAlloted: form.subjectAlloted.trim() || undefined,
         pucRegNo: form.pucRegNo,
         motherTongue: form.motherTongue,
         religion: form.religion,
@@ -494,15 +518,37 @@ function AddStudentModal({ open, onClose }: { open: boolean; onClose: () => void
             <input className="input" value={form.batch} onChange={(e) => upd('batch', e.target.value)} placeholder="2025-26" />
           </div>
           <div>
-            <label className="label">Year</label>
-            <select className="input" value={form.year} onChange={(e) => upd('year', e.target.value as YearLevel)}>
-              {years.map((y) => (<option key={y}>{y}</option>))}
+            <label className="label">Phase</label>
+            <select
+              className="input"
+              value={form.year}
+              onChange={(e) => {
+                const newYear = e.target.value as YearLevel
+                const choices = getAllowedSubjectsForYear(newYear).filter((s) => depts.includes(s))
+                const first = choices[0] || ''
+                setForm((prev) => ({
+                  ...prev,
+                  year: newYear,
+                  department: choices.includes(prev.department) ? prev.department : first,
+                  subjectAlloted: '',
+                }))
+              }}
+            >
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {phaseLabelForYear(y)}
+                </option>
+              ))}
             </select>
           </div>
           <div>
-            <label className="label">Default Department</label>
+            <label className="label">Department (phase subject)</label>
             <select className="input" value={form.department} onChange={(e) => upd('department', e.target.value)}>
-              {depts.map((d) => (<option key={d}>{d}</option>))}
+              {getAllowedSubjectsForYear(form.year)
+                .filter((s) => depts.includes(s))
+                .map((d) => (
+                  <option key={d}>{d}</option>
+                ))}
             </select>
           </div>
           <div>
@@ -510,8 +556,17 @@ function AddStudentModal({ open, onClose }: { open: boolean; onClose: () => void
             <input className="input" value={form.seatAlloted} onChange={(e) => upd('seatAlloted', e.target.value)} />
           </div>
           <div>
-            <label className="label">Subject Alloted</label>
-            <input className="input" value={form.subjectAlloted} onChange={(e) => upd('subjectAlloted', e.target.value)} />
+            <label className="label">Subject allotted (optional)</label>
+            <select className="input" value={form.subjectAlloted} onChange={(e) => upd('subjectAlloted', e.target.value)}>
+              <option value="">— Same as department —</option>
+              {getAllowedSubjectsForYear(form.year)
+                .filter((s) => depts.includes(s))
+                .map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+            </select>
           </div>
           <div>
             <label className="label">Date of Birth</label>

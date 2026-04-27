@@ -4,6 +4,8 @@ import StatCard from '@/components/StatCard'
 import { useData } from '@/data/store'
 import { useAuth } from '@/auth/AuthContext'
 import { Link } from 'react-router-dom'
+import { phaseLabelForYear } from '@/data/academic'
+import type { YearLevel } from '@/types'
 
 export default function FacultyDashboard() {
   const { user } = useAuth()
@@ -49,7 +51,7 @@ export default function FacultyDashboard() {
                 <div className="flex-1">
                   <div className="font-medium text-sm">{t.subject}</div>
                   <div className="text-xs text-slate-500">
-                    {t.type} · {t.room} · {t.year}
+                    {t.type} · {t.room} · {phaseLabelForYear(t.year as YearLevel)}
                   </div>
                 </div>
                 <span className="badge-blue">{t.type}</span>
@@ -74,7 +76,7 @@ export default function FacultyDashboard() {
                   </span>
                 </div>
                 <div className="text-xs text-slate-500 mt-1">
-                  {a.subject} · {a.year} · Due {a.dueDate}
+                  {a.subject} · {phaseLabelForYear(a.year)} · Due {a.dueDate}
                 </div>
                 <div className="mt-2 h-1.5 bg-slate-200 rounded-full overflow-hidden">
                   <div
@@ -105,7 +107,7 @@ export default function FacultyDashboard() {
                 </div>
                 <div className="flex-1">
                   <div className="font-medium text-sm">{s.name}</div>
-                  <div className="text-xs text-slate-500">{s.rollNo} · {s.year}</div>
+                  <div className="text-xs text-slate-500">{s.rollNo} · {phaseLabelForYear(s.year)}</div>
                 </div>
               </div>
               <div className="mt-2 text-xs flex items-center justify-between text-slate-500">

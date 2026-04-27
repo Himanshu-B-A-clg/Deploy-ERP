@@ -12,7 +12,7 @@ import DataTable, { type Column } from '@/components/DataTable'
 import { StatusBadge } from '@/components/StatusBadge'
 import Modal from '@/components/Modal'
 import type { AttendanceRecord, AttendanceStatus, Student, YearLevel } from '@/types'
-import { getAllowedYearsForUser, getAllowedSubjectsForYear } from '@/data/academic'
+import { getAllowedYearsForUser, getAllowedSubjectsForYear, phaseLabelForYear } from '@/data/academic'
 
 const STATUS_BUTTONS: { key: AttendanceStatus; label: string; cls: string; shortcut: string }[] = [
   { key: 'Present', label: 'Present', cls: 'bg-emerald-600 hover:bg-emerald-700', shortcut: 'P' },
@@ -230,7 +230,13 @@ export default function AttendancePage() {
         </div>
       ),
     },
-    { key: 'year', header: 'Year', sortable: true, accessor: (r) => r.year },
+    {
+      key: 'year',
+      header: 'Phase',
+      sortable: true,
+      accessor: (r) => r.year,
+      render: (r) => phaseLabelForYear(r.year),
+    },
     { key: 'department', header: 'Department', sortable: true, accessor: (r) => r.department },
     { key: 'present', header: 'Present', sortable: true, accessor: (r) => r.present },
     { key: 'total', header: 'Total', sortable: true, accessor: (r) => r.total },
@@ -354,11 +360,11 @@ export default function AttendancePage() {
   }
 
   function exportSession() {
-    const headers = ['Roll No', 'Name', 'Year', 'Subject', 'Date', 'Status', 'Marked By', 'Method']
+    const headers = ['Roll No', 'Name', 'Phase', 'Subject', 'Date', 'Status', 'Marked By', 'Method']
     const rows = filteredStudents.map((s) => {
       const rec = markingsByStudent[s.id]
       return [
-        s.rollNo, s.name, s.year, subject, date,
+        s.rollNo, s.name, phaseLabelForYear(s.year), subject, date,
         rec?.status || '—', rec?.markedBy || '—', rec?.markedVia || '—',
       ]
     })
@@ -469,9 +475,13 @@ export default function AttendancePage() {
               disabled={isYearLocked && years.length === 1}
             >
               {!(isYearLocked && years.length === 1) && (
-                <option value="All">All Years</option>
+                <option value="All">All phases</option>
               )}
-              {years.map((y) => <option key={y}>{y}</option>)}
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {phaseLabelForYear(y)}
+                </option>
+              ))}
             </select>
             <select
               className="input !w-auto"
@@ -543,12 +553,16 @@ export default function AttendancePage() {
               onChange={(e) => setYear(e.target.value as YearLevel | 'All')}
               disabled={isYearLocked && years.length === 1}
             >
-              {!(isYearLocked && years.length === 1) && <option value="All">All Years</option>}
-              {years.map((y) => <option key={y}>{y}</option>)}
+              {!(isYearLocked && years.length === 1) && <option value="All">All phases</option>}
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {phaseLabelForYear(y)}
+                </option>
+              ))}
             </select>
             {isYearLocked && (
               <span className="text-[11px] inline-flex items-center gap-1 text-slate-500 bg-slate-50 border border-slate-200 px-2 py-1 rounded">
-                Locked to {allowedYears.join(', ')}
+                Locked to {allowedYears.map((y) => phaseLabelForYear(y)).join(', ')}
               </span>
             )}
             <input

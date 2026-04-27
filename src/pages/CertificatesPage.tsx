@@ -8,6 +8,7 @@ import DataTable, { type Column } from '@/components/DataTable'
 import { StatusBadge } from '@/components/StatusBadge'
 import type { Certificate, Student } from '@/types'
 import Modal from '@/components/Modal'
+import { phaseLabelForYear } from '@/data/academic'
 
 export default function CertificatesPage() {
   const { user } = useAuth()
@@ -250,7 +251,7 @@ function CertificateTemplate({ cert, student }: { cert: Certificate; student: St
                 <Field label="Date of Birth" value={formatLongDate(student.dob)} />
                 <Field
                   label="Course"
-                  value={`M.B.B.S. (${student.year})`}
+                  value={`M.B.B.S. (${phaseLabelForYear(student.year)})`}
                 />
                 <Field label="Department" value={student.department} />
                 {student.batch && <Field label="Batch" value={student.batch} />}
@@ -314,7 +315,7 @@ function Field({ label, value }: { label: string; value: ReactNode }) {
 function CertificateBody({ cert, student }: { cert: Certificate; student: Student | undefined }) {
   const name = student?.name ?? cert.studentName
   const roll = student?.rollNo ?? '—'
-  const year = student?.year ?? '—'
+  const year = student ? phaseLabelForYear(student.year) : '—'
   const dept = student?.department ?? '—'
   const acad = academicYearLabel(cert.issuedDate)
   const father = student?.fatherName || student?.parentName || '—'

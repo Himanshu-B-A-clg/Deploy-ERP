@@ -22,6 +22,8 @@ import {
 } from 'lucide-react'
 import { FieldGrid, InfoCard, ProfileHero, TabBar } from '@/components/ProfileShell'
 import { StatusBadge } from '@/components/StatusBadge'
+import { phaseLabelForYear } from '@/data/academic'
+import type { YearLevel } from '@/types'
 
 const TABS = ['Overview', 'Department', 'Faculty', 'Students', 'KPIs', 'Career'] as const
 type Tab = (typeof TABS)[number]
@@ -161,13 +163,13 @@ export default function HODMyProfilePage() {
             <KPI label="Internships" value={data.internships.filter((i) => i.department === dept).length} tone="amber" icon={Briefcase} />
           </div>
 
-          <InfoCard title="Year-wise Breakdown" icon={GraduationCap}>
+          <InfoCard title="Phase-wise breakdown" icon={GraduationCap}>
             <div className="grid sm:grid-cols-3 lg:grid-cols-6 gap-2">
               {data.years.map((y) => {
                 const count = deptStudents.filter((s) => s.year === y).length
                 return (
                   <div key={y} className="p-3 rounded-lg bg-slate-50 text-center">
-                    <div className="text-xs text-slate-500">{y}</div>
+                    <div className="text-xs text-slate-500">{phaseLabelForYear(y as YearLevel)}</div>
                     <div className="text-lg font-bold">{count}</div>
                   </div>
                 )
@@ -225,7 +227,7 @@ export default function HODMyProfilePage() {
                 <tr>
                   <th>Roll No</th>
                   <th>Name</th>
-                  <th>Year</th>
+                  <th>Phase</th>
                   <th>CGPA</th>
                   <th>Mentor</th>
                   <th>Status</th>
@@ -237,7 +239,7 @@ export default function HODMyProfilePage() {
                   <tr key={s.id}>
                     <td className="font-mono text-xs">{s.rollNo}</td>
                     <td className="font-medium">{s.name}</td>
-                    <td>{s.year}</td>
+                    <td>{phaseLabelForYear(s.year)}</td>
                     <td>{s.cgpa.toFixed(2)}</td>
                     <td className="text-xs">{s.mentor || '—'}</td>
                     <td><StatusBadge status={s.status} /></td>
@@ -279,7 +281,10 @@ export default function HODMyProfilePage() {
                 { label: 'Joining Date', value: me.joinDate },
                 { label: 'Experience', value: `${me.experience} years` },
                 { label: 'Designation', value: me.designation },
-                { label: 'Years Handled', value: me.assignedYears.join(', ') },
+                {
+                  label: 'Phases handled',
+                  value: me.assignedYears.map((y) => phaseLabelForYear(y as YearLevel)).join(', '),
+                },
                 { label: 'Mentor For', value: me.mentorFor.join(', ') || '—' },
               ]}
             />

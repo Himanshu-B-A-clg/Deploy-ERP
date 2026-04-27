@@ -4,6 +4,7 @@ import { BookOpen, CalendarDays, ClipboardCheck, FileText, Wallet, Briefcase, St
 import StatCard from '@/components/StatCard'
 import { useData } from '@/data/store'
 import { useAuth } from '@/auth/AuthContext'
+import { isSubjectAllowedForYear, phaseLabelForYear } from '@/data/academic'
 import {
   Line,
   LineChart,
@@ -24,12 +25,24 @@ export default function StudentDashboard() {
   const myFees = useMemo(() => data.fees.filter((f) => f.studentId === me.id), [data.fees, me.id])
   const due = myFees.filter((f) => f.status !== 'Paid').reduce((a, f) => a + f.amount, 0)
 
-  const myAttendance = useMemo(() => data.attendance.filter((a) => a.studentId === me.id), [data.attendance, me.id])
+  const myAttendance = useMemo(
+    () =>
+      data.attendance.filter(
+        (a) => a.studentId === me.id && isSubjectAllowedForYear(a.subject, me.year)
+      ),
+    [data.attendance, me.id, me.year]
+  )
   const attPct = myAttendance.length
     ? Math.round((myAttendance.filter((a) => a.status === 'Present').length / myAttendance.length) * 100)
     : 90
 
-  const myResults = useMemo(() => data.results.filter((r) => r.studentId === me.id), [data.results, me.id])
+  const myResults = useMemo(
+    () =>
+      data.results.filter(
+        (r) => r.studentId === me.id && isSubjectAllowedForYear(r.subject, me.year)
+      ),
+    [data.results, me.id, me.year]
+  )
   const subjectPerf = useMemo(() => {
     const bySubject: Record<string, { total: number; max: number }> = {}
     for (const r of myResults) {
@@ -50,7 +63,7 @@ export default function StudentDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="card p-6 bg-gradient-to-br from-brand-700 to-emerald-600 text-white">
+      <div className="card p-6 bg-gradient-to-br from-brand-700 to-emerald-600 dark:from-brand-600 dark:to-emerald-500 text-white">
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
           <div className="w-16 h-16 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center text-2xl font-bold">
             {me.name.split(' ').map((n) => n[0]).slice(0, 2).join('')}
@@ -58,7 +71,7 @@ export default function StudentDashboard() {
           <div className="flex-1">
             <h1 className="text-xl sm:text-2xl font-bold">Hello, {me.name.split(' ')[0]} </h1>
             <div className="text-sm text-white/90 mt-1">
-              {me.rollNo} · {me.year} · {me.department}
+              {me.rollNo} · {phaseLabelForYear(me.year)} · {me.department}
             </div>
             <div className="text-xs text-white/70 mt-1">Mentor: {me.mentor} · CGPA: {me.cgpa}</div>
           </div>
@@ -96,70 +109,72 @@ export default function StudentDashboard() {
 
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="card p-5">
-          <h3 className="font-semibold text-slate-800 mb-3">Today's Timetable</h3>
-          <ul className="divide-y divide-slate-100">
+          <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Today's Timetable</h3>
+          <ul className="divide-y divide-slate-100 dark:divide-surface-800">
             {today.map((t) => (
               <li key={t.id} className="py-3 flex items-center gap-3">
-                <div className="w-16 text-xs text-slate-500 font-medium">
+                <div className="w-16 text-xs text-slate-500 dark:text-slate-400 font-medium">
                   {t.startTime}<br />{t.endTime}
                 </div>
                 <div className="flex-1">
-                  <div className="font-medium text-sm">{t.subject}</div>
-                  <div className="text-xs text-slate-500">{t.faculty} · {t.room}</div>
+                  <div className="font-medium text-sm dark:text-slate-100">{t.subject}</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">{t.faculty} · {t.room}</div>
                 </div>
                 <span className="badge-blue">{t.type}</span>
               </li>
             ))}
-            {today.length === 0 && <li className="py-8 text-center text-sm text-slate-400">No classes today</li>}
+            {today.length === 0 && (
+              <li className="py-8 text-center text-sm text-slate-400 dark:text-slate-500">No classes today</li>
+            )}
           </ul>
         </div>
 
         <div className="card p-5">
-          <h3 className="font-semibold text-slate-800 mb-3">Subject Performance</h3>
+          <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Subject Performance</h3>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={subjectPerf} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-              <XAxis dataKey="name" tick={{ fontSize: 10 }} axisLine={false} />
-              <YAxis tick={{ fontSize: 12 }} axisLine={false} domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
-              <Tooltip formatter={(v: any) => `${v}%`} />
-              <Bar dataKey="pct" fill="#0d9488" radius={[6, 6, 0, 0]} />
+              <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-slate-200 dark:text-surface-800" vertical={false} />
+              <XAxis dataKey="name" tick={{ fontSize: 10, fill: 'currentColor' }} axisLine={false} className="text-slate-500 dark:text-slate-400" />
+              <YAxis tick={{ fontSize: 12, fill: 'currentColor' }} axisLine={false} domain={[0, 100]} tickFormatter={(v) => `${v}%`} className="text-slate-500 dark:text-slate-400" />
+              <Tooltip formatter={(v: any) => `${v}%`} contentStyle={{ borderRadius: 8 }} wrapperClassName="!bg-white dark:!bg-surface-800 !border-slate-200 dark:!border-surface-700 !text-slate-700 dark:!text-slate-200" />
+              <Bar dataKey="pct" fill="#14b8a6" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-4">
-        <Link to="/me/exams" className="card p-5 hover:shadow-card transition">
+        <Link to="/me/exams" className="card p-5 hover:shadow-card dark:hover:shadow-card-dark transition">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-300/10 dark:text-indigo-200 flex items-center justify-center">
               <FileText className="w-4 h-4" />
             </div>
-            <h3 className="font-semibold">Exam Results</h3>
+            <h3 className="font-semibold dark:text-slate-100">Exam Results</h3>
           </div>
-          <p className="text-xs text-slate-500">View your Internal & Final exam results</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">View your Internal & Final exam results</p>
         </Link>
-        <Link to="/me/internship" className="card p-5 hover:shadow-card transition">
+        <Link to="/me/internship" className="card p-5 hover:shadow-card dark:hover:shadow-card-dark transition">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-300/10 dark:text-amber-200 flex items-center justify-center">
               <Briefcase className="w-4 h-4" />
             </div>
-            <h3 className="font-semibold">Internship</h3>
+            <h3 className="font-semibold dark:text-slate-100">Internship</h3>
           </div>
-          <p className="text-xs text-slate-500">Track your internship progress</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Track your internship progress</p>
         </Link>
-        <Link to="/me/clinical" className="card p-5 hover:shadow-card transition">
+        <Link to="/me/clinical" className="card p-5 hover:shadow-card dark:hover:shadow-card-dark transition">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-300/10 dark:text-emerald-200 flex items-center justify-center">
               <Stethoscope className="w-4 h-4" />
             </div>
-            <h3 className="font-semibold">Clinical Posting</h3>
+            <h3 className="font-semibold dark:text-slate-100">Clinical Posting</h3>
           </div>
-          <p className="text-xs text-slate-500">Monitor clinical hours & department rotations</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Monitor clinical hours & department rotations</p>
         </Link>
       </div>
 
       <div className="card p-5">
-        <h3 className="font-semibold text-slate-800 mb-3">Performance Over Time</h3>
+        <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Performance Over Time</h3>
         <ResponsiveContainer width="100%" height={220}>
           <LineChart data={[
             { m: 'IA1', pct: 62 },
@@ -167,11 +182,11 @@ export default function StudentDashboard() {
             { m: 'IA3', pct: 72 },
             { m: 'Final', pct: 78 },
           ]}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-            <XAxis dataKey="m" tick={{ fontSize: 12 }} axisLine={false} />
-            <YAxis tick={{ fontSize: 12 }} domain={[50, 100]} tickFormatter={(v) => `${v}%`} />
-            <Tooltip formatter={(v: any) => `${v}%`} />
-            <Line dataKey="pct" stroke="#0d9488" strokeWidth={3} dot={{ r: 4 }} name="Marks" />
+            <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-slate-200 dark:text-surface-800" vertical={false} />
+            <XAxis dataKey="m" tick={{ fontSize: 12, fill: 'currentColor' }} axisLine={false} className="text-slate-500 dark:text-slate-400" />
+            <YAxis tick={{ fontSize: 12, fill: 'currentColor' }} domain={[50, 100]} tickFormatter={(v) => `${v}%`} className="text-slate-500 dark:text-slate-400" />
+            <Tooltip formatter={(v: any) => `${v}%`} wrapperClassName="!bg-white dark:!bg-surface-800 !border-slate-200 dark:!border-surface-700 !text-slate-700 dark:!text-slate-200" />
+            <Line dataKey="pct" stroke="#14b8a6" strokeWidth={3} dot={{ r: 4 }} name="Marks" />
           </LineChart>
         </ResponsiveContainer>
       </div>

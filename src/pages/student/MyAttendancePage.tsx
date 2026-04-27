@@ -1,7 +1,7 @@
 import { useAuth } from '@/auth/AuthContext'
 import PageHeader from '@/components/PageHeader'
 import { useData } from '@/data/store'
-import { getAllowedSubjectsForYear } from '@/data/academic'
+import { getAllowedSubjectsForYear, phaseLabelForYear } from '@/data/academic'
 import {
   Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer,
   Tooltip, XAxis, YAxis,
@@ -13,11 +13,30 @@ import type { AttendanceRecord } from '@/types'
 import StatCard from '@/components/StatCard'
 import { Link } from 'react-router-dom'
 import { useMemo } from 'react'
+import { useTheme } from '@/theme/ThemeContext'
 
 const MIN_REQUIRED = 75
 
 export default function MyAttendancePage() {
   const { user } = useAuth()
+  const { resolved } = useTheme()
+  const isDark = resolved === 'dark'
+  // Recharts uses SVG fill/stroke directly, so dark-mode uses pastel
+  // (shade-200) hex codes that match the design-system desaturation rule.
+  const chart = {
+    grid: isDark ? '#1e293b' : '#E2E8F0',
+    axis: isDark ? '#94a3b8' : '#64748B',
+    label: isDark ? '#cbd5e1' : '#334155',
+    line: isDark ? '#99f6e4' : '#0F766E',
+    threshold: isDark ? '#fecdd3' : '#E11D48',
+    present: isDark ? '#a7f3d0' : '#059669',
+    absent: isDark ? '#fecdd3' : '#E11D48',
+    late: isDark ? '#fde68a' : '#D97706',
+    leave: isDark ? '#cbd5e1' : '#475569',
+    tooltipBg: isDark ? '#0f172a' : '#FFFFFF',
+    tooltipBorder: isDark ? '#334155' : '#E2E8F0',
+    tooltipText: isDark ? '#e2e8f0' : '#0f172a',
+  }
   const me = useData((d) => d.students.find((s) => s.id === user?.linkedId))
   // Restrict to the student's current year's subjects only — older years are
   // archived and not shown on the live attendance dashboard.
@@ -104,11 +123,17 @@ export default function MyAttendancePage() {
 
   const belowRequired = stats.pct < MIN_REQUIRED
   const pieData = [
-    { label: 'Present', value: stats.present, fill: '#059669' },
-    { label: 'Absent',  value: stats.absent,  fill: '#E11D48' },
-    { label: 'Late',    value: stats.late,    fill: '#D97706' },
-    { label: 'Leave',   value: stats.leave,   fill: '#475569' },
+    { label: 'Present', value: stats.present, fill: chart.present },
+    { label: 'Absent',  value: stats.absent,  fill: chart.absent },
+    { label: 'Late',    value: stats.late,    fill: chart.late },
+    { label: 'Leave',   value: stats.leave,   fill: chart.leave },
   ].filter((d) => d.value > 0)
+  const tooltipStyle = {
+    borderRadius: 8,
+    border: `1px solid ${chart.tooltipBorder}`,
+    background: chart.tooltipBg,
+    color: chart.tooltipText,
+  }
 
   return (
     <div>
@@ -116,7 +141,7 @@ export default function MyAttendancePage() {
         title="My Attendance"
         subtitle={
           me
-            ? `${me.year} attendance — updates in real time as faculty mark the register`
+            ? `${phaseLabelForYear(me.year)} attendance — updates in real time as faculty mark the register`
             : 'Your class attendance updates in real time as faculty mark the register'
         }
         icon={ClipboardCheck}
@@ -129,13 +154,13 @@ export default function MyAttendancePage() {
       />
 
       {belowRequired && stats.total > 0 && (
-        <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+        <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 flex items-start gap-3 dark:border-rose-300/25 dark:bg-rose-300/10">
+          <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-200 shrink-0 mt-0.5" />
           <div className="text-sm">
-            <div className="font-semibold text-rose-800">
+            <div className="font-semibold text-rose-800 dark:text-rose-200">
               Attendance below minimum ({stats.pct}% vs {MIN_REQUIRED}% required)
             </div>
-            <div className="text-xs text-rose-700/90 mt-0.5">
+            <div className="text-xs text-rose-700/90 dark:text-rose-200/80 mt-0.5">
               You need to attend your next {estimateClassesNeeded(stats.present, stats.total, MIN_REQUIRED)} classes
               consecutively to reach {MIN_REQUIRED}%. Contact your mentor if you need support.
             </div>
@@ -160,10 +185,10 @@ export default function MyAttendancePage() {
         <div className="card p-4 lg:col-span-3">
           <div className="flex items-center justify-between mb-2">
             <div>
-              <div className="text-sm font-semibold text-slate-800 flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-brand-700" /> Monthly Trend
+              <div className="text-sm font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-brand-700 dark:text-brand-200" /> Monthly Trend
               </div>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
                 Your attendance percentage over time vs {MIN_REQUIRED}% requirement
               </div>
             </div>
@@ -171,30 +196,30 @@ export default function MyAttendancePage() {
           {trendData.length > 0 ? (
             <ResponsiveContainer width="100%" height={230}>
               <LineChart data={trendData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#64748B' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: chart.axis }} />
                 <YAxis
                   domain={[0, 100]}
-                  tick={{ fontSize: 11, fill: '#64748B' }}
+                  tick={{ fontSize: 11, fill: chart.axis }}
                   tickFormatter={(v) => `${v}%`}
                 />
                 <Tooltip
                   formatter={(value: number, name) =>
                     name === 'attendance' ? [`${value}%`, 'Attendance'] : [value, name]
                   }
-                  contentStyle={{ borderRadius: 8, border: '1px solid #E2E8F0' }}
+                  contentStyle={tooltipStyle}
                 />
                 <Line
                   type="monotone"
                   dataKey="attendance"
-                  stroke="#0F766E"
+                  stroke={chart.line}
                   strokeWidth={2.5}
                   dot={{ r: 4 }}
                 />
                 <Line
                   type="monotone"
                   dataKey={() => MIN_REQUIRED}
-                  stroke="#E11D48"
+                  stroke={chart.threshold}
                   strokeWidth={1}
                   strokeDasharray="4 4"
                   dot={false}
@@ -208,19 +233,19 @@ export default function MyAttendancePage() {
         </div>
 
         <div className="card p-4 lg:col-span-2">
-          <div className="text-sm font-semibold text-slate-800 mb-2">Overall Breakdown</div>
+          <div className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2">Overall Breakdown</div>
           {pieData.length > 0 ? (
             <ResponsiveContainer width="100%" height={230}>
               <BarChart data={pieData} layout="vertical" margin={{ left: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11, fill: '#64748B' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: chart.axis }} />
                 <YAxis
                   dataKey="label"
                   type="category"
-                  tick={{ fontSize: 12, fill: '#334155' }}
+                  tick={{ fontSize: 12, fill: chart.label }}
                   width={70}
                 />
-                <Tooltip contentStyle={{ borderRadius: 8, border: '1px solid #E2E8F0' }} />
+                <Tooltip contentStyle={tooltipStyle} />
                 <Bar dataKey="value" radius={[0, 6, 6, 0]}>
                   {pieData.map((d) => <Cell key={d.label} fill={d.fill} />)}
                 </Bar>
@@ -234,16 +259,16 @@ export default function MyAttendancePage() {
 
       <div className="grid lg:grid-cols-2 gap-4 mb-4">
         <div className="card p-4">
-          <div className="text-sm font-semibold text-slate-800 mb-2">
+          <div className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2">
             Subject-wise Attendance
           </div>
           {subjectData.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={subjectData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
                 <XAxis
                   dataKey="subject"
-                  tick={{ fontSize: 10, fill: '#64748B' }}
+                  tick={{ fontSize: 10, fill: chart.axis }}
                   interval={0}
                   angle={-18}
                   textAnchor="end"
@@ -251,7 +276,7 @@ export default function MyAttendancePage() {
                 />
                 <YAxis
                   domain={[0, 100]}
-                  tick={{ fontSize: 11, fill: '#64748B' }}
+                  tick={{ fontSize: 11, fill: chart.axis }}
                   tickFormatter={(v) => `${v}%`}
                 />
                 <Tooltip
@@ -259,13 +284,13 @@ export default function MyAttendancePage() {
                     `${p.payload.pct}% (${p.payload.present}/${p.payload.total})`,
                     'Attendance',
                   ]}
-                  contentStyle={{ borderRadius: 8, border: '1px solid #E2E8F0' }}
+                  contentStyle={tooltipStyle}
                 />
                 <Bar dataKey="pct" radius={[6, 6, 0, 0]}>
                   {subjectData.map((d) => (
                     <Cell
                       key={d.subject}
-                      fill={d.pct >= MIN_REQUIRED ? '#059669' : d.pct >= 60 ? '#D97706' : '#E11D48'}
+                      fill={d.pct >= MIN_REQUIRED ? chart.present : d.pct >= 60 ? chart.late : chart.absent}
                     />
                   ))}
                 </Bar>
@@ -277,21 +302,21 @@ export default function MyAttendancePage() {
         </div>
 
         <div className="card p-4">
-          <div className="text-sm font-semibold text-slate-800 mb-2">
+          <div className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2">
             Last 14 Sessions
           </div>
           {dailyData.length > 0 ? (
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={dailyData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#64748B' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} />
-                <Tooltip contentStyle={{ borderRadius: 8, border: '1px solid #E2E8F0' }} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="present" stackId="a" fill="#059669" name="Present" radius={[0, 0, 0, 0]} />
-                <Bar dataKey="absent"  stackId="a" fill="#E11D48" name="Absent" />
-                <Bar dataKey="late"    stackId="a" fill="#D97706" name="Late" />
-                <Bar dataKey="leave"   stackId="a" fill="#475569" name="Leave" radius={[6, 6, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+                <XAxis dataKey="date" tick={{ fontSize: 10, fill: chart.axis }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: chart.axis }} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Legend wrapperStyle={{ fontSize: 11, color: chart.label }} />
+                <Bar dataKey="present" stackId="a" fill={chart.present} name="Present" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="absent"  stackId="a" fill={chart.absent}  name="Absent" />
+                <Bar dataKey="late"    stackId="a" fill={chart.late}    name="Late" />
+                <Bar dataKey="leave"   stackId="a" fill={chart.leave}   name="Leave" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
@@ -301,9 +326,9 @@ export default function MyAttendancePage() {
       </div>
 
       <div className="card">
-        <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-          <div className="text-sm font-semibold text-slate-800">Attendance Log</div>
-          <div className="text-xs text-slate-500">{records.length} record{records.length !== 1 ? 's' : ''}</div>
+        <div className="px-4 py-3 border-b border-slate-100 dark:border-surface-800 flex items-center justify-between">
+          <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">Attendance Log</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">{records.length} record{records.length !== 1 ? 's' : ''}</div>
         </div>
         <DataTable columns={columns} rows={records} pageSize={12} />
       </div>
@@ -313,7 +338,7 @@ export default function MyAttendancePage() {
 
 function EmptyChart() {
   return (
-    <div className="h-[230px] flex items-center justify-center text-xs text-slate-400">
+    <div className="h-[230px] flex items-center justify-center text-xs text-slate-400 dark:text-slate-500">
       Not enough data yet
     </div>
   )

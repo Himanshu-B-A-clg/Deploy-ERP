@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useData } from '@/data/store'
+import { isSubjectAllowedForYear, phaseLabelForYear } from '@/data/academic'
 import { ArrowLeft, BookOpen, Building2, CalendarDays, ClipboardCheck, FileText, GraduationCap, Hash, IdCard, Mail, MapPin, Phone, User, Users, Wallet } from 'lucide-react'
 import { StatusBadge } from '@/components/StatusBadge'
 import type { Student } from '@/types'
@@ -12,12 +13,33 @@ export default function StudentDetailPage() {
   const { id } = useParams()
   const nav = useNavigate()
   const data = useData((d) => d)
-  const s = data.students.find((s) => s.id === id)
   const [tab, setTab] = useState<Tab>('All Details')
 
   const fees = useMemo(() => data.fees.filter((f) => f.studentId === id), [data.fees, id])
   const attendance = useMemo(() => data.attendance.filter((a) => a.studentId === id), [data.attendance, id])
   const results = useMemo(() => data.results.filter((r) => r.studentId === id), [data.results, id])
+
+  const s = data.students.find((st) => st.id === id)
+  const studentYear = s?.year
+
+  const attendanceForYear = useMemo(
+    () =>
+      !studentYear
+        ? []
+        : data.attendance.filter(
+            (a) => a.studentId === id && isSubjectAllowedForYear(a.subject, studentYear)
+          ),
+    [data.attendance, id, studentYear]
+  )
+  const resultsForYear = useMemo(
+    () =>
+      !studentYear
+        ? []
+        : data.results.filter(
+            (r) => r.studentId === id && isSubjectAllowedForYear(r.subject, studentYear)
+          ),
+    [data.results, id, studentYear]
+  )
 
   if (!s) {
     return (
@@ -27,8 +49,10 @@ export default function StudentDetailPage() {
     )
   }
 
-  const attPct = attendance.length
-    ? Math.round((attendance.filter((a) => a.status === 'Present').length / attendance.length) * 100)
+  const attPct = attendanceForYear.length
+    ? Math.round(
+        (attendanceForYear.filter((a) => a.status === 'Present').length / attendanceForYear.length) * 100
+      )
     : 0
 
   return (
@@ -49,7 +73,7 @@ export default function StudentDetailPage() {
               {s.documentsVerified ? <span className="badge-green">Docs Verified</span> : <span className="badge-amber">Docs Pending</span>}
             </div>
             <div className="text-sm text-slate-500 mt-1">
-              {s.rollNo} · {s.year} · {s.department}
+              {s.rollNo} · {phaseLabelForYear(s.year)} · {s.department}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 text-sm">
               <div className="flex items-center gap-2 text-slate-600"><Mail className="w-4 h-4" /> {s.email}</div>
@@ -75,13 +99,15 @@ export default function StudentDetailPage() {
         </div>
       </div>
 
-      <div className="flex gap-1 bg-white rounded-xl p-1 border border-slate-200 mb-4 w-fit flex-wrap">
+      <div className="flex gap-1 bg-white dark:bg-surface-900 rounded-xl p-1 border border-slate-200 dark:border-surface-800 mb-4 w-fit flex-wrap">
         {tabs.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
             className={`px-3 py-1.5 text-sm rounded-lg transition ${
-              tab === t ? 'bg-brand-700 text-white' : 'text-slate-600 hover:bg-slate-100'
+              tab === t
+                ? 'bg-brand-700 text-white dark:bg-brand-300 dark:text-surface-950'
+                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-surface-800'
             }`}
           >
             {t}
@@ -180,7 +206,7 @@ export default function StudentDetailPage() {
                 </tr>
               </thead>
               <tbody>
-                {results.slice(0, 30).map((r) => (
+                {resultsForYear.slice(0, 30).map((r) => (
                   <tr key={r.id}>
                     <td className="font-medium">{r.subject}</td>
                     <td>{r.examType}</td>
@@ -237,7 +263,7 @@ export default function StudentDetailPage() {
                 </tr>
               </thead>
               <tbody>
-                {attendance.slice(0, 40).map((a) => (
+                {attendanceForYear.slice(0, 40).map((a) => (
                   <tr key={a.id}>
                     <td>{a.date}</td>
                     <td>{a.subject}</td>
@@ -265,8 +291,11 @@ export default function StudentDetailPage() {
               'Caste Certificate',
               'Income Certificate',
             ].map((doc, i) => (
-              <li key={doc} className="flex items-center justify-between p-3 rounded-lg bg-slate-50">
-                <div className="text-sm">{doc}</div>
+              <li
+                key={doc}
+                className="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-surface-800 border border-slate-100 dark:border-surface-700"
+              >
+                <div className="text-sm text-slate-800 dark:text-slate-200">{doc}</div>
                 <span className={i % 3 === 0 ? 'badge-amber' : 'badge-green'}>
                   {i % 3 === 0 ? 'Pending' : 'Verified'}
                 </span>

@@ -24,7 +24,13 @@ import Modal from '@/components/Modal'
 import { useData, setData } from '@/data/store'
 import { useAuth } from '@/auth/AuthContext'
 import { detectVideoSource, fileToDataUrl, formatBytes, nextLmsId } from '@/data/lms'
-import { getAllowedYearsForUser } from '@/data/academic'
+import {
+  getAllowedYearsForUser,
+  getAllowedSubjectsForYear,
+  getYearForDepartment,
+  isSubjectAllowedForYear,
+  phaseLabelForYear,
+} from '@/data/academic'
 import type { LMSResource, LMSResourceKind, LMSVisibility, YearLevel } from '@/types'
 
 const KIND_META: Record<
@@ -66,6 +72,11 @@ export default function LMSPage() {
   const departments = useData((d) => d.departments)
   const allYears = useData((d) => d.years)
   const { user } = useAuth()
+  const me = useData((d) =>
+    user?.linkedId && (user.role === 'student' || user.role === 'parent')
+      ? d.students.find((st) => st.id === user.linkedId)
+      : undefined
+  )
 
   // Upload permissions: admin / principal / HOD / faculty can upload. Students
   // and parents are view-only (matches the requirement: "for LMS Faculty also
@@ -95,9 +106,18 @@ export default function LMSPage() {
 
   const subjects = useMemo(() => {
     const set = new Set<string>()
-    lms.forEach((r) => r.subject && set.add(r.subject))
+    const viewerYear =
+      (user?.role === 'student' || user?.role === 'parent') && me?.year ? me.year : null
+    lms.forEach((r) => {
+      if (!r.subject) return
+      if (viewerYear) {
+        if (isSubjectAllowedForYear(r.subject, viewerYear)) set.add(r.subject)
+      } else {
+        set.add(r.subject)
+      }
+    })
     return ['All', ...Array.from(set).sort()]
-  }, [lms])
+  }, [lms, user?.role, me?.year])
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim()
@@ -116,6 +136,24 @@ export default function LMSPage() {
           return allowedYears.includes(r.year as YearLevel)
         }
         return true
+      })
+      .filter((r) => {
+        // Students / parents: only resources for their MBBS year & phase subjects.
+        if (user?.role !== 'student' && user?.role !== 'parent') return true
+        const y = me?.year
+        if (!y) return true
+        if (r.year && r.year !== 'All') {
+          return r.year === y
+        }
+        if (r.year === 'All' || !r.year) {
+          if (r.subject) return isSubjectAllowedForYear(r.subject, y)
+          if (r.department) {
+            const dy = getYearForDepartment(r.department)
+            return !dy || dy === y
+          }
+          return false
+        }
+        return false
       })
       .filter((r) => {
         if (user?.role === 'student' || user?.role === 'parent') {
@@ -140,7 +178,18 @@ export default function LMSPage() {
         )
       })
       .sort((a, b) => (a.uploadedAt < b.uploadedAt ? 1 : -1))
-  }, [lms, kindFilter, subjectFilter, yearFilter, search, user?.role, user?.id, user?.name, allowedYears])
+  }, [
+    lms,
+    kindFilter,
+    subjectFilter,
+    yearFilter,
+    search,
+    user?.role,
+    user?.id,
+    user?.name,
+    allowedYears,
+    me?.year,
+  ])
 
   const stats = useMemo(
     () => ({
@@ -240,17 +289,19 @@ export default function LMSPage() {
             onChange={(e) => setYearFilter(e.target.value as 'All' | YearLevel)}
             disabled={allowedYears.length === 1}
           >
-            {allowedYears.length !== 1 && <option value="All">All Years</option>}
+            {allowedYears.length !== 1 && <option value="All">All phases</option>}
             {allowedYears.map((y) => (
               <option key={y} value={y}>
-                {y}
+                {phaseLabelForYear(y)}
               </option>
             ))}
           </select>
           {isYearLocked && (
             <span className="badge-slate text-[11px]">
               <Lock className="w-3 h-3" />
-              {allowedYears.length === 1 ? `Locked to ${allowedYears[0]}` : 'Year-restricted'}
+              {allowedYears.length === 1
+                ? `Locked to ${phaseLabelForYear(allowedYears[0]!)}`
+                : 'Phase-restricted'}
             </span>
           )}
         </div>
@@ -381,7 +432,7 @@ function ResourceCard({
           )}
           {resource.year && (
             <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-brand-50 text-brand-700">
-              {resource.year}
+              {resource.year === 'All' ? 'All phases' : phaseLabelForYear(resource.year as YearLevel)}
             </span>
           )}
         </div>
@@ -612,6 +663,11 @@ function UploadModal({
   const [allowDownload, setAllowDownload] = useState(false)
   const [error, setError] = useState('')
 
+  const phaseSubjectsForYear = year === 'All' ? null : getAllowedSubjectsForYear(year as YearLevel)
+  const departmentOptions = !phaseSubjectsForYear
+    ? departments
+    : departments.filter((d) => phaseSubjectsForYear.includes(d))
+
   const preview = useMemo(() => {
     if (kind === 'video' && url) return detectVideoSource(url)
     return null
@@ -663,6 +719,22 @@ function UploadModal({
     if (kind === 'note' && !body.trim()) {
       setError('Note body cannot be empty.')
       return
+    }
+    if (year !== 'All') {
+      const subs = getAllowedSubjectsForYear(year as YearLevel)
+      const st = subject.trim()
+      if (st && !subs.includes(st)) {
+        setError(
+          `Subject must be one of the ${phaseLabelForYear(year as YearLevel)} subjects: ${subs.join(', ')}.`
+        )
+        return
+      }
+      if (department && !subs.includes(department)) {
+        setError(
+          `Department must match ${phaseLabelForYear(year as YearLevel)} (same list as subjects).`
+        )
+        return
+      }
     }
 
     const resource: LMSResource = {
@@ -883,24 +955,43 @@ function UploadModal({
         <div className="grid md:grid-cols-3 gap-4">
           <div>
             <label className="label">Subject</label>
-            <input
-              className="input"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              placeholder="Anatomy / Pharmacology…"
-            />
+            {year === 'All' ? (
+              <input
+                className="input"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder="Anatomy / Pharmacology…"
+              />
+            ) : (
+              <select className="input" value={subject} onChange={(e) => setSubject(e.target.value)}>
+                <option value="">— Optional —</option>
+                {getAllowedSubjectsForYear(year as YearLevel).map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
           <div>
-            <label className="label">Target Year</label>
+            <label className="label">Target phase</label>
             <select
               className="input"
               value={year}
-              onChange={(e) => setYear(e.target.value as YearLevel | 'All')}
+              onChange={(e) => {
+                const v = e.target.value as YearLevel | 'All'
+                setYear(v)
+                if (v !== 'All') {
+                  const subs = getAllowedSubjectsForYear(v)
+                  if (subject && !subs.includes(subject)) setSubject('')
+                  if (department && !subs.includes(department)) setDepartment('')
+                }
+              }}
             >
-              <option value="All">All Years</option>
+              <option value="All">All phases</option>
               {years.map((y) => (
                 <option key={y} value={y}>
-                  {y}
+                  {phaseLabelForYear(y)}
                 </option>
               ))}
             </select>
@@ -913,7 +1004,7 @@ function UploadModal({
               onChange={(e) => setDepartment(e.target.value)}
             >
               <option value="">— Any —</option>
-              {departments.map((d) => (
+              {departmentOptions.map((d) => (
                 <option key={d} value={d}>
                   {d}
                 </option>
